@@ -615,7 +615,7 @@ class HyperChangerDocsApp {
           <div class="glass-tile glass-panel glass-press">
             <h2>${UI_TEXT.home.showcaseTitle[this.lang]}</h2>
             <p>${UI_TEXT.home.showcaseDesc[this.lang]}</p>
-            <button class="btn-glass glass-panel glass-press" data-nav-page="scopes">
+            <button class="btn-glass glass-press" data-nav-page="scopes">
               ${ICONS.layers}
               <span>${this.lang === 'zh' ? '打开 58 个作用域速查表' : 'Open 58-Scope Directory'}</span>
             </button>
@@ -641,7 +641,7 @@ class HyperChangerDocsApp {
           ${hubCards
             .map(
               (c) => `
-            <button class="home-card glass-press" data-nav-page="${c.pageId}">
+            <button class="home-card glass-panel glass-press" data-nav-page="${c.pageId}">
               <span class="home-card-icon">${ICONS[c.icon]}</span>
               <h3>${c.title}</h3>
               <p>${c.desc}</p>
