@@ -574,7 +574,7 @@ class HyperChangerDocsApp {
             : 'JDK 21, Android SDK 37, NDK r30 linking, and Debug / Release signing commands.',
       },
       {
-        pageId: 'legal',
+        pageId: 'user-agreement',
         icon: 'security',
         title: this.lang === 'zh' ? '协议、隐私与开源' : 'Agreements & AGPL-3.0',
         desc:
@@ -654,7 +654,7 @@ class HyperChangerDocsApp {
     `;
   }
 
-  private renderDocView(): string {
+  private renderDocArticleAndToc(): { articleHtml: string; tocHtml: string } {
     const page = getDocPage(this.currentPageId) || DOC_PAGES[0];
     const idx = ORDERED_DOC_IDS.indexOf(page.id);
     const prevPage = idx > 0 ? getDocPage(ORDERED_DOC_IDS[idx - 1]) : null;
@@ -671,7 +671,7 @@ class HyperChangerDocsApp {
       )
       .join('');
 
-    const tocHtml = page.sections
+    const tocItemsHtml = page.sections
       .map(
         (sec, i) => `
         <a class="toc-link ${i === 0 ? 'is-active' : ''}" href="#/${page.id}#${sec.id}" data-toc-id="${sec.id}" data-nav-page="${page.id}" data-nav-section="${sec.id}">
@@ -681,6 +681,47 @@ class HyperChangerDocsApp {
       )
       .join('');
 
+    const articleHtml = `
+      <header class="doc-header">
+        <h1 class="doc-title">${page.title[this.lang]}</h1>
+        <p class="doc-desc">${page.description[this.lang]}</p>
+      </header>
+
+      <div class="doc-body">
+        ${sectionsHtml}
+      </div>
+
+      <nav class="doc-pager" aria-label="Pagination">
+        ${
+          prevPage
+            ? `<button class="pager-link glass-press" data-nav-page="${prevPage.id}">
+                <span class="pager-label">${ICONS.chevronLeft} ${UI_TEXT.pager.prev[this.lang]}</span>
+                <span class="pager-title">${prevPage.title[this.lang]}</span>
+              </button>`
+            : '<div></div>'
+        }
+        ${
+          nextPage
+            ? `<button class="pager-link pager-link--next glass-press" data-nav-page="${nextPage.id}">
+                <span class="pager-label">${UI_TEXT.pager.next[this.lang]} ${ICONS.chevronRight}</span>
+                <span class="pager-title">${nextPage.title[this.lang]}</span>
+              </button>`
+            : '<div></div>'
+        }
+      </nav>
+    `;
+
+    const tocHtml = `
+      <div class="toc-title">${UI_TEXT.toc.title[this.lang]}</div>
+      ${tocItemsHtml}
+    `;
+
+    return { articleHtml, tocHtml };
+  }
+
+  private renderDocView(): string {
+    const { articleHtml, tocHtml } = this.renderDocArticleAndToc();
+
     return `
       <div class="docs-layout">
         <aside class="sidebar" aria-label="Documentation Sidebar">
@@ -688,37 +729,10 @@ class HyperChangerDocsApp {
         </aside>
 
         <article class="doc-sheet">
-          <header class="doc-header">
-            <h1 class="doc-title">${page.title[this.lang]}</h1>
-            <p class="doc-desc">${page.description[this.lang]}</p>
-          </header>
-
-          <div class="doc-body">
-            ${sectionsHtml}
-          </div>
-
-          <nav class="doc-pager" aria-label="Pagination">
-            ${
-              prevPage
-                ? `<button class="pager-link glass-press" data-nav-page="${prevPage.id}">
-                    <span class="pager-label">${ICONS.chevronLeft} ${UI_TEXT.pager.prev[this.lang]}</span>
-                    <span class="pager-title">${prevPage.title[this.lang]}</span>
-                  </button>`
-                : '<div></div>'
-            }
-            ${
-              nextPage
-                ? `<button class="pager-link pager-link--next glass-press" data-nav-page="${nextPage.id}">
-                    <span class="pager-label">${UI_TEXT.pager.next[this.lang]} ${ICONS.chevronRight}</span>
-                    <span class="pager-title">${nextPage.title[this.lang]}</span>
-                  </button>`
-                : '<div></div>'
-            }
-          </nav>
+          ${articleHtml}
         </article>
 
         <aside class="toc" aria-label="Table of Contents">
-          <div class="toc-title">${UI_TEXT.toc.title[this.lang]}</div>
           ${tocHtml}
         </aside>
       </div>
@@ -790,18 +804,42 @@ class HyperChangerDocsApp {
       link.classList.toggle('is-active', currentGroup === groupMatch);
     });
 
-    // Update mobile drawer sidebar active state
-    const drawerBody = document.querySelector('#mobile-drawer .drawer-body');
+    // Update mobile drawer sidebar active state without resetting its scroll position
+    const drawerBody = document.querySelector('#mobile-drawer .drawer-body') as HTMLElement | null;
     if (drawerBody) {
-      drawerBody.innerHTML = this.renderSidebarHtml();
+      drawerBody.querySelectorAll('.sidebar-item').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-nav-page') === this.currentPageId);
+      });
     }
 
-    main.innerHTML = this.currentPageId === 'home' ? this.renderHomeView() : this.renderDocView();
+    const existingDocsLayout = main.querySelector('.docs-layout');
+    if (this.currentPageId !== 'home' && existingDocsLayout) {
+      // Keep desktop .sidebar mounted so its scrollTop is never reset!
+      existingDocsLayout.querySelectorAll('.sidebar .sidebar-item').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-nav-page') === this.currentPageId);
+      });
 
-    if (animate) {
-      main.classList.remove('page-transition-enter');
-      void main.offsetWidth;
-      main.classList.add('page-transition-enter');
+      const { articleHtml, tocHtml } = this.renderDocArticleAndToc();
+      const docSheet = existingDocsLayout.querySelector('.doc-sheet') as HTMLElement | null;
+      const tocEl = existingDocsLayout.querySelector('.toc') as HTMLElement | null;
+      if (docSheet) {
+        docSheet.innerHTML = articleHtml;
+        if (animate) {
+          docSheet.classList.remove('page-transition-enter');
+          void docSheet.offsetWidth;
+          docSheet.classList.add('page-transition-enter');
+        }
+      }
+      if (tocEl) {
+        tocEl.innerHTML = tocHtml;
+      }
+    } else {
+      main.innerHTML = this.currentPageId === 'home' ? this.renderHomeView() : this.renderDocView();
+      if (animate) {
+        main.classList.remove('page-transition-enter');
+        void main.offsetWidth;
+        main.classList.add('page-transition-enter');
+      }
     }
 
     this.enhanceRenderedBlocks();
@@ -821,7 +859,7 @@ class HyperChangerDocsApp {
       { pageId: 'features-systemui', groupMatch: 'features', label: UI_TEXT.nav.features[this.lang] },
       { pageId: 'tutorials', groupMatch: 'tutorials', label: UI_TEXT.nav.tutorials[this.lang] },
       { pageId: 'build', groupMatch: 'development', label: UI_TEXT.nav.build[this.lang] },
-      { pageId: 'legal', groupMatch: 'legal', label: UI_TEXT.nav.legal[this.lang] },
+      { pageId: 'user-agreement', groupMatch: 'legal', label: UI_TEXT.nav.legal[this.lang] },
       { pageId: 'faq', groupMatch: 'support', label: UI_TEXT.nav.faq[this.lang] },
     ];
 
@@ -887,7 +925,7 @@ class HyperChangerDocsApp {
       <footer class="site-footer">
         <div>${UI_TEXT.footer.license[this.lang]}</div>
         <div class="footer-links">
-          <a href="#/legal" data-nav-page="legal">${UI_TEXT.nav.legal[this.lang]}</a>
+          <a href="#/user-agreement" data-nav-page="user-agreement">${UI_TEXT.nav.legal[this.lang]}</a>
           <a href="#/open-source" data-nav-page="open-source">${this.lang === 'zh' ? '开源致谢' : 'Open Source'}</a>
           <a href="https://github.com/ColdP/HyperChanger" target="_blank" rel="noopener">GitHub</a>
           <a href="https://t.me/HyperChanger" target="_blank" rel="noopener">Telegram</a>

@@ -2,6 +2,7 @@ import type { DocPage, SidebarGroup } from '../types';
 import { GUIDE_DOCS } from './docs-guide';
 import { FEATURE_DOCS } from './docs-features';
 import { DEV_DOCS } from './docs-dev';
+import { LEGAL_DOCS } from './docs-legal';
 
 export { SCOPES } from './scopes';
 
@@ -55,7 +56,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
     id: 'legal',
     title: { zh: '协议与开源', en: 'Legal & Open Source' },
-    pageIds: ['legal', 'open-source'],
+    pageIds: ['user-agreement', 'privacy-policy', 'disclaimer', 'open-source'],
   },
   {
     id: 'support',
@@ -64,7 +65,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
   },
 ];
 
-export const DOC_PAGES: DocPage[] = [...GUIDE_DOCS, ...FEATURE_DOCS, ...DEV_DOCS];
+export const DOC_PAGES: DocPage[] = [...GUIDE_DOCS, ...FEATURE_DOCS, ...DEV_DOCS, ...LEGAL_DOCS];
 
 const PAGE_MAP = new Map<string, DocPage>(DOC_PAGES.map((p) => [p.id, p]));
 
