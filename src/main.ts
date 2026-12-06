@@ -1,6 +1,6 @@
 import './styles.css';
 import { ICONS } from './icons';
-import { initGlassRefractionFilters } from './glass-refraction';
+import { syncGlassRefractionFilters } from './glass-refraction';
 import type { Lang, ScopeEntry, Theme } from './types';
 import {
   DOC_PAGES,
@@ -34,7 +34,6 @@ class HyperChangerDocsApp {
   private observer: IntersectionObserver | null = null;
 
   constructor() {
-    initGlassRefractionFilters();
     this.initPreferences();
     this.parseHash();
     this.bindGlobalEvents();
@@ -913,6 +912,7 @@ class HyperChangerDocsApp {
       this.renderScopeExplorer();
     }
     this.setupScrollSpy();
+    requestAnimationFrame(() => syncGlassRefractionFilters());
   }
 }
 

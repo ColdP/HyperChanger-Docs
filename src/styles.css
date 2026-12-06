@@ -30,20 +30,20 @@
   --border-subtle: rgba(15, 28, 52, 0.08);
   --border-strong: rgba(15, 28, 52, 0.14);
 
-  /* Soft Light Glass — Light Mode Tokens (Unified Top-Left Light Source, High Translucency) */
-  --glass-nav-bg: rgba(246, 250, 255, 0.42);
-  --glass-nav-bg-scrolled: rgba(246, 250, 255, 0.56);
-  --glass-drawer-bg: rgba(248, 251, 255, 0.56);
-  --glass-search-bg: rgba(248, 251, 255, 0.64);
-  --glass-surface-bg: rgba(255, 255, 255, 0.38);
-  --glass-surface-hover: rgba(255, 255, 255, 0.56);
-  --glass-pill-bg: rgba(255, 255, 255, 0.36);
+  /* Soft Light Glass — Light Mode Tokens (Crystal-Clear High Translucency) */
+  --glass-nav-bg: rgba(255, 255, 255, 0.24);
+  --glass-nav-bg-scrolled: rgba(255, 255, 255, 0.32);
+  --glass-drawer-bg: rgba(255, 255, 255, 0.44);
+  --glass-search-bg: rgba(255, 255, 255, 0.52);
+  --glass-surface-bg: rgba(255, 255, 255, 0.26);
+  --glass-surface-hover: rgba(255, 255, 255, 0.42);
+  --glass-pill-bg: rgba(255, 255, 255, 0.28);
 
-  /* 3-Tier Layered Gaussian Blur (Crisp & Translucent) */
-  --blur-nav: 10px;
-  --blur-drawer: 18px;
-  --blur-search: 26px;
-  --blur-card: 12px;
+  /* Fallback 3-Tier Gaussian Blur (Ultra-Clear & Crisp) */
+  --blur-nav: 3px;
+  --blur-drawer: 8px;
+  --blur-search: 12px;
+  --blur-card: 4px;
 
   /* Top-Left Rim Specular & Bottom-Right Thickness Inner Shadow (Pure optical lighting, no AI gradients) */
   --glass-border-top: rgba(255, 255, 255, 0.96);
@@ -120,13 +120,13 @@
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
 
-  --glass-nav-bg: rgba(17, 22, 35, 0.40);
-  --glass-nav-bg-scrolled: rgba(15, 20, 32, 0.54);
-  --glass-drawer-bg: rgba(17, 22, 35, 0.56);
-  --glass-search-bg: rgba(18, 24, 38, 0.64);
-  --glass-surface-bg: rgba(25, 33, 52, 0.36);
-  --glass-surface-hover: rgba(32, 43, 66, 0.52);
-  --glass-pill-bg: rgba(28, 37, 58, 0.38);
+  --glass-nav-bg: rgba(18, 24, 38, 0.28);
+  --glass-nav-bg-scrolled: rgba(16, 22, 35, 0.38);
+  --glass-drawer-bg: rgba(18, 24, 38, 0.46);
+  --glass-search-bg: rgba(18, 24, 38, 0.54);
+  --glass-surface-bg: rgba(24, 32, 50, 0.28);
+  --glass-surface-hover: rgba(32, 43, 66, 0.42);
+  --glass-pill-bg: rgba(28, 37, 58, 0.30);
 
   --glass-border-top: rgba(255, 255, 255, 0.34);
   --glass-border-left: rgba(255, 255, 255, 0.15);
@@ -219,28 +219,20 @@ button {
   box-shadow: var(--glass-inner-shadow), var(--glass-outer-shadow);
 }
 
-/* Optical SVG Refraction applied on Chromium/WebKit browsers */
+/* Optical SVG Refraction applied on Chromium/WebKit browsers (blur + displacement chained inside SVG) */
 .has-refract .topbar {
-  backdrop-filter: url(#hc-refract-pill) blur(var(--blur-nav)) saturate(165%);
-  -webkit-backdrop-filter: url(#hc-refract-pill) blur(var(--blur-nav)) saturate(165%);
-}
-
-.has-refract .glass-drawer,
-.has-refract .glass-tile,
-.has-refract .glass-demo-btn,
-.has-refract .btn-glass {
-  backdrop-filter: url(#hc-refract-card) blur(var(--blur-card)) saturate(170%);
-  -webkit-backdrop-filter: url(#hc-refract-card) blur(var(--blur-card)) saturate(170%);
+  backdrop-filter: url(#hc-refract-topbar) saturate(145%);
+  -webkit-backdrop-filter: url(#hc-refract-topbar) saturate(145%);
 }
 
 .has-refract .glass-drawer {
-  backdrop-filter: url(#hc-refract-card) blur(var(--blur-drawer)) saturate(175%);
-  -webkit-backdrop-filter: url(#hc-refract-card) blur(var(--blur-drawer)) saturate(175%);
+  backdrop-filter: url(#hc-refract-drawer) saturate(150%);
+  -webkit-backdrop-filter: url(#hc-refract-drawer) saturate(150%);
 }
 
 .has-refract .glass-search-dialog {
-  backdrop-filter: url(#hc-refract-modal) blur(var(--blur-search)) saturate(185%);
-  -webkit-backdrop-filter: url(#hc-refract-modal) blur(var(--blur-search)) saturate(185%);
+  backdrop-filter: url(#hc-refract-search) saturate(155%);
+  -webkit-backdrop-filter: url(#hc-refract-search) saturate(155%);
 }
 
 /* Interactive Press State — Light Diffusion Ripple from Touch Point */
