@@ -1,5 +1,6 @@
 import './styles.css';
 import { ICONS } from './icons';
+import { initGlassRefractionFilters } from './glass-refraction';
 import type { Lang, ScopeEntry, Theme } from './types';
 import {
   DOC_PAGES,
@@ -33,6 +34,7 @@ class HyperChangerDocsApp {
   private observer: IntersectionObserver | null = null;
 
   constructor() {
+    initGlassRefractionFilters();
     this.initPreferences();
     this.parseHash();
     this.bindGlobalEvents();
@@ -789,12 +791,6 @@ class HyperChangerDocsApp {
     const currentGroup = this.currentPageId === 'home' ? '' : getDocPage(this.currentPageId)?.groupId || '';
 
     app.innerHTML = `
-      <div class="ambient-backdrop" aria-hidden="true">
-        <div class="ambient-orb ambient-orb--blue"></div>
-        <div class="ambient-orb ambient-orb--cyan"></div>
-        <div class="ambient-orb ambient-orb--lavender"></div>
-      </div>
-
       <div class="topbar-wrap">
         <header class="topbar glass-panel ${window.scrollY > 12 ? 'is-scrolled' : ''}">
           <div class="topbar-left">
@@ -878,7 +874,6 @@ class HyperChangerDocsApp {
       </aside>
 
       <div id="search-overlay" class="search-overlay ${this.searchOpen ? 'is-open' : ''}" role="dialog" aria-modal="true" aria-label="Search">
-        <div class="search-ambient" aria-hidden="true"></div>
         <div class="glass-search-dialog glass-panel">
           <div class="search-input-row">
             ${ICONS.search}
