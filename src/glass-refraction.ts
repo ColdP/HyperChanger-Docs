@@ -15,17 +15,17 @@ interface RefractSpec {
   blur: number;
   bevel: number;
   scale: number;
-  radiusMode: 'pill' | 'rect';
-  fixedRadius?: number;
 }
 
 const SPECS: RefractSpec[] = [
-  { id: 'hc-refract-topbar', selector: '.topbar', blur: 2.4, bevel: 18, scale: 34, radiusMode: 'pill' },
-  { id: 'hc-refract-drawer', selector: '.glass-drawer', blur: 6, bevel: 22, scale: 36, radiusMode: 'rect', fixedRadius: 22 },
-  { id: 'hc-refract-search', selector: '.glass-search-dialog', blur: 9, bevel: 24, scale: 38, radiusMode: 'rect', fixedRadius: 22 },
+  { id: 'hc-refract-topbar', selector: '.topbar', blur: 2.4, bevel: 18, scale: 34 },
+  { id: 'hc-refract-drawer', selector: '.glass-drawer', blur: 6, bevel: 22, scale: 36 },
+  { id: 'hc-refract-search', selector: '.glass-search-dialog', blur: 9, bevel: 24, scale: 38 },
 ];
 
-function buildBevelMapDataUrl(w: number, h: number, cornerRadius: number, bevel: number): string {
+function buildBevelMapDataUrl(
+  w: number, h: number, cornerRadius: number, bevel: number, cornerExponent: number,
+): string {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -39,6 +39,8 @@ function buildBevelMapDataUrl(w: number, h: number, cornerRadius: number, bevel:
   const r = Math.min(cornerRadius, hw, hh);
   const bx = hw - r;
   const by = hh - r;
+  const inverseExponent = 1 / cornerExponent;
+  const normalExponent = cornerExponent - 1;
 
   for (let y = 0; y < h; y++) {
     const py = y + 0.5 - hh;
@@ -49,26 +51,28 @@ function buildBevelMapDataUrl(w: number, h: number, cornerRadius: number, bevel:
 
       const qx = ax - bx;
       const qy = ay - by;
-      const mx = Math.max(qx, 0);
-      const my = Math.max(qy, 0);
-      const outside = Math.hypot(mx, my);
-      const inside = Math.min(Math.max(qx, qy), 0);
-      const sdf = outside + inside - r;
+      const inCorner = qx > 0 && qy > 0;
+      const distanceFromEdge = inCorner
+        ? (qx ** cornerExponent + qy ** cornerExponent) ** inverseExponent - r
+        : Math.max(qx, qy) - r;
 
       let dx = 0;
       let dy = 0;
 
-      if (sdf <= 0 && sdf > -bevel) {
+      if (distanceFromEdge <= 0 && distanceFromEdge > -bevel) {
         // t goes smoothly from 0 (inner bevel boundary) to 1 (outer glass rim)
-        const t = 1 + sdf / bevel;
+        const t = 1 + distanceFromEdge / bevel;
         // Convex lens surface derivative: sin(t * pi/2) gives smooth, visible optical bending
         const bend = Math.sin(t * Math.PI * 0.5) * Math.pow(t, 1.35);
 
         let nx = 0;
         let ny = 0;
-        if (outside > 0.0001) {
-          nx = (mx / outside) * Math.sign(px);
-          ny = (my / outside) * Math.sign(py);
+        if (inCorner) {
+          const gx = qx ** normalExponent;
+          const gy = qy ** normalExponent;
+          const length = Math.hypot(gx, gy);
+          nx = (gx / length) * Math.sign(px);
+          ny = (gy / length) * Math.sign(py);
         } else if (qx > qy) {
           nx = Math.sign(px);
         } else {
@@ -93,7 +97,7 @@ function buildBevelMapDataUrl(w: number, h: number, cornerRadius: number, bevel:
 }
 
 let svgDefsEl: SVGDefsElement | null = null;
-const lastSizes = new Map<string, string>();
+const lastGeometry = new Map<string, string>();
 let resizeObserver: ResizeObserver | null = null;
 
 function ensureSvgRoot(): SVGDefsElement | null {
@@ -114,19 +118,24 @@ function ensureSvgRoot(): SVGDefsElement | null {
   return defs;
 }
 
-function updateFilterForSpec(spec: RefractSpec, w: number, h: number): void {
+function updateFilterForSpec(spec: RefractSpec, el: HTMLElement): void {
   const defs = ensureSvgRoot();
-  if (!defs || w < 24 || h < 24) return;
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  if (!defs || width < 24 || height < 24) return;
 
-  const rw = Math.round(w);
-  const rh = Math.round(h);
-  const key = `${rw}x${rh}`;
-  if (lastSizes.get(spec.id) === key) return;
-  lastSizes.set(spec.id, key);
+  const style = getComputedStyle(el);
+  const radius = Number.parseFloat(style.borderTopLeftRadius);
+  const shape = style.getPropertyValue('corner-top-left-shape');
+  const smoothing = Number(shape.match(/^superellipse\((.+)\)$/)?.[1] ?? 1);
+  // CSS superellipse(k) uses the exponent 2^k. A circular corner uses k = 1.
+  const exponent = 2 ** smoothing;
+  const key = `${width}x${height}/${radius}/${exponent}`;
+  if (lastGeometry.get(spec.id) === key) return;
 
-  const radius = spec.radiusMode === 'pill' ? rh * 0.5 : (spec.fixedRadius ?? 22);
-  const dataUrl = buildBevelMapDataUrl(rw, rh, radius, spec.bevel);
+  const dataUrl = buildBevelMapDataUrl(width, height, radius, spec.bevel, exponent);
   if (!dataUrl) return;
+  lastGeometry.set(spec.id, key);
 
   const existing = document.getElementById(spec.id);
   if (existing) existing.remove();
@@ -137,13 +146,13 @@ function updateFilterForSpec(spec: RefractSpec, w: number, h: number): void {
   filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
   filter.setAttribute('x', '0');
   filter.setAttribute('y', '0');
-  filter.setAttribute('width', String(rw));
-  filter.setAttribute('height', String(rh));
+  filter.setAttribute('width', String(width));
+  filter.setAttribute('height', String(height));
   filter.setAttribute('color-interpolation-filters', 'sRGB');
 
   filter.innerHTML = `
     <feGaussianBlur in="SourceGraphic" stdDeviation="${spec.blur}" edgeMode="duplicate" result="frosted" />
-    <feImage href="${dataUrl}" x="0" y="0" width="${rw}" height="${rh}" preserveAspectRatio="none" result="bevelMap" />
+    <feImage href="${dataUrl}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" result="bevelMap" />
     <feDisplacementMap in="frosted" in2="bevelMap" scale="${spec.scale}" xChannelSelector="R" yChannelSelector="G" />
   `;
 
@@ -163,8 +172,7 @@ export function syncGlassRefractionFilters(): void {
         const el = entry.target as HTMLElement;
         const spec = SPECS.find((s) => el.matches(s.selector));
         if (spec) {
-          const rect = el.getBoundingClientRect();
-          updateFilterForSpec(spec, rect.width, rect.height);
+          updateFilterForSpec(spec, el);
         }
       }
     });
@@ -173,11 +181,7 @@ export function syncGlassRefractionFilters(): void {
   for (const spec of SPECS) {
     const el = document.querySelector(spec.selector) as HTMLElement | null;
     if (!el) continue;
-    const rect = el.getBoundingClientRect();
-    // Use fallback dimensions when overlay is hidden/scaled
-    const w = rect.width > 40 ? rect.width : spec.id === 'hc-refract-drawer' ? 316 : 660;
-    const h = rect.height > 40 ? rect.height : spec.id === 'hc-refract-drawer' ? 760 : 420;
-    updateFilterForSpec(spec, w, h);
+    updateFilterForSpec(spec, el);
     resizeObserver?.observe(el);
   }
 }

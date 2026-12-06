@@ -98,6 +98,7 @@
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-pill: 999px;
+  --corner-smoothing: 1.5;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -178,6 +179,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  corner-shape: superellipse(var(--corner-smoothing));
 }
 
 html {
@@ -307,6 +309,7 @@ button {
   margin-left: -95px;
   margin-top: -95px;
   border-radius: 50%;
+  corner-shape: round;
   background: radial-gradient(
     circle,
     var(--glass-press-light) 0%,
@@ -1435,7 +1438,7 @@ button {
 .drawer-body::-webkit-scrollbar-thumb,
 .search-results::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 /* ==========================================================================
