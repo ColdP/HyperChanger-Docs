@@ -98,7 +98,7 @@ class HyperChangerDocsApp {
     }
 
     if (pageChanged) {
-      this.render();
+      this.renderMainContent(true);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     } else {
       this.syncOverlays();
@@ -149,7 +149,7 @@ class HyperChangerDocsApp {
   private bindGlobalEvents(): void {
     window.addEventListener('hashchange', () => {
       this.parseHash();
-      this.render();
+      this.renderMainContent(true);
     });
 
     window.addEventListener(
@@ -773,6 +773,44 @@ class HyperChangerDocsApp {
       .replace(/"/g, '&quot;');
   }
 
+  private renderMainContent(animate = false): void {
+    const main = document.querySelector('.app-main') as HTMLElement | null;
+    if (!main) {
+      this.render();
+      return;
+    }
+
+    this.applyThemeAndLang();
+    this.syncOverlays();
+
+    // Update topbar active nav link without re-mounting the glass topbar
+    const currentGroup = this.currentPageId === 'home' ? '' : getDocPage(this.currentPageId)?.groupId || '';
+    document.querySelectorAll('.topbar-nav .nav-link').forEach((link) => {
+      const groupMatch = link.getAttribute('data-group-match') || '';
+      link.classList.toggle('is-active', currentGroup === groupMatch);
+    });
+
+    // Update mobile drawer sidebar active state
+    const drawerBody = document.querySelector('#mobile-drawer .drawer-body');
+    if (drawerBody) {
+      drawerBody.innerHTML = this.renderSidebarHtml();
+    }
+
+    main.innerHTML = this.currentPageId === 'home' ? this.renderHomeView() : this.renderDocView();
+
+    if (animate) {
+      main.classList.remove('page-transition-enter');
+      void main.offsetWidth;
+      main.classList.add('page-transition-enter');
+    }
+
+    this.enhanceRenderedBlocks();
+    if (this.currentPageId === 'scopes') {
+      this.renderScopeExplorer();
+    }
+    this.setupScrollSpy();
+  }
+
   private render(): void {
     this.applyThemeAndLang();
     const app = document.getElementById('app');
@@ -805,7 +843,7 @@ class HyperChangerDocsApp {
                 .map(
                   (item) => `
                 <a class="nav-link glass-press ${currentGroup === item.groupMatch ? 'is-active' : ''}"
-                  href="#/${item.pageId}" data-nav-page="${item.pageId}">
+                  href="#/${item.pageId}" data-nav-page="${item.pageId}" data-group-match="${item.groupMatch}">
                   ${item.label}
                 </a>
               `,

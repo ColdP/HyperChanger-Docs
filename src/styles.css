@@ -45,16 +45,23 @@
   --blur-search: 12px;
   --blur-card: 4px;
 
-  /* Top-Left Rim Specular & Bottom-Right Thickness Inner Shadow (Pure optical lighting, no AI gradients) */
-  --glass-border-top: rgba(255, 255, 255, 0.96);
-  --glass-border-left: rgba(255, 255, 255, 0.56);
+  /* Seamless Specular Rim & Inner Depth (No corner miter cutoff) */
+  --glass-border-top: rgba(255, 255, 255, 0.92);
+  --glass-border-left: rgba(255, 255, 255, 0.48);
   --glass-border-bottom: rgba(18, 34, 64, 0.14);
-  --glass-border-right: rgba(18, 34, 64, 0.10);
+  --glass-border-right: rgba(18, 34, 64, 0.08);
+  --glass-rim-gradient: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.52) 28%,
+    rgba(255, 255, 255, 0.18) 54%,
+    rgba(18, 34, 64, 0.10) 80%,
+    rgba(18, 34, 64, 0.16) 100%
+  );
   --glass-inner-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 1px 0 0 rgba(255, 255, 255, 0.52),
-    inset 0 2px 6px rgba(255, 255, 255, 0.28),
-    inset -1.5px -2px 4px rgba(18, 34, 64, 0.08);
+    inset 0 1px 2px rgba(255, 255, 255, 0.55),
+    inset 0 2px 8px rgba(255, 255, 255, 0.22),
+    inset 0 -1.5px 4px rgba(18, 34, 64, 0.06);
   --glass-outer-shadow:
     0 10px 28px -10px rgba(18, 36, 68, 0.12),
     0 2px 6px rgba(18, 36, 68, 0.05);
@@ -132,11 +139,18 @@
   --glass-border-left: rgba(255, 255, 255, 0.15);
   --glass-border-bottom: rgba(0, 0, 0, 0.44);
   --glass-border-right: rgba(0, 0, 0, 0.32);
+  --glass-rim-gradient: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.18) 28%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(255, 255, 255, 0.03) 78%,
+    rgba(0, 0, 0, 0.32) 100%
+  );
   --glass-inner-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 1px 0 0 rgba(255, 255, 255, 0.14),
-    inset 0 2px 6px rgba(255, 255, 255, 0.08),
-    inset -1.5px -2px 5px rgba(0, 0, 0, 0.44);
+    inset 0 1px 2px rgba(255, 255, 255, 0.18),
+    inset 0 2px 8px rgba(255, 255, 255, 0.06),
+    inset 0 -1.5px 5px rgba(0, 0, 0, 0.36);
   --glass-outer-shadow:
     0 12px 32px -10px rgba(0, 0, 0, 0.52),
     0 2px 8px rgba(0, 0, 0, 0.30);
@@ -212,11 +226,49 @@ button {
 .glass-panel {
   position: relative;
   isolation: isolate;
-  border-top: 1px solid var(--glass-border-top);
-  border-left: 1px solid var(--glass-border-left);
-  border-bottom: 1px solid var(--glass-border-bottom);
-  border-right: 1px solid var(--glass-border-right);
+  border: none;
   box-shadow: var(--glass-inner-shadow), var(--glass-outer-shadow);
+}
+
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-rim-gradient);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Smooth Page Transition Animations */
+.app-main {
+  will-change: opacity, transform;
+}
+
+.page-transition-enter {
+  animation: hcPageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hcPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-enter {
+    animation: none;
+  }
 }
 
 /* Optical SVG Refraction applied on Chromium/WebKit browsers (blur + displacement chained inside SVG) */
